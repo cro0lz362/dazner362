@@ -5,7 +5,7 @@ description: "Visor nativo y mínimo de DAZN (NFL Game Pass) para macOS con WebK
 
 # DAZNer
 
-*Última modificación: 7 de noviembre de 2026, 15:30 (CST)*
+*Última modificación: 3 de diciembre de 2026, 21:17 (CST)*
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
 [![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](https://www.apple.com/macos/)
@@ -19,7 +19,7 @@ Visor nativo y mínimo de DAZN (NFL Game Pass) para macOS, hecho con WebKit. Mue
 | Plataforma | Estado | Motor web |
 |---|---|---|
 | macOS | Disponible | WebKit (`WKWebView`) |
-| Windows | Planeada | WebView2 (Chromium) |
+| Windows | Disponible | WebView2 (Chromium) |
 | Linux (Qt) | Planeada | Qt WebEngine (Chromium) |
 | Linux (GTK) | Experimental: depende del DRM | WebKitGTK |
 
@@ -45,11 +45,57 @@ swiftc shared/scripts/make-icon.swift -o /tmp/make-icon
 /tmp/make-icon shared/assets/icon.png macos/DAZNer.app/Contents/Resources/app.icns
 ```
 
+## Compilar (Windows)
+
+### Requisitos
+
+- **Sistema:** Windows 10 o Windows 11.
+- **SDK de .NET 10:** necesario para compilar el proyecto WPF (`net10.0-windows`). Se instala en PowerShell con:
+
+  ```powershell
+  winget install --id Microsoft.DotNet.SDK.10 -e
+  ```
+
+- **Runtime de WebView2:** WebView2 Evergreen Runtime viene preinstalado en Windows 11. En Windows 10 puede comprobarse en PowerShell con:
+
+  ```powershell
+  Get-ItemProperty -Path "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" -ErrorAction SilentlyContinue
+  ```
+
+  Si no está instalado, se obtiene desde la página oficial del instalador de WebView2 Evergreen.
+
+### Compilación
+
+- **Desde PowerShell** en la raíz del repositorio:
+
+  ```powershell
+  .\windows\build.ps1
+  ```
+
+  Si Windows PowerShell bloquea el *script* por la política de ejecución predeterminada (`Restricted`), ejecuta:
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\windows\build.ps1
+  ```
+
+  O con `-Open` para compilar y abrir la aplicación (`.\windows\build.ps1 -Open` o `powershell -ExecutionPolicy Bypass -File .\windows\build.ps1 -Open`). El *script* compila en modo `Release`, incrusta el ícono `windows\app.ico` y copia `shared/fill-fullscreen.js` junto al ejecutable.
+
+- **Desde Visual Studio:** abrir `windows\DAZNer.sln` y compilar (`Release` genera el mismo ejecutable).
+
+El ejecutable se genera en:
+
+```text
+windows\bin\Release\net10.0-windows\DAZNer.exe
+```
+
+(O en `windows\bin\Debug\net10.0-windows\DAZNer.exe` al compilar en modo depuración desde Visual Studio.)
+
 ## Estructura del repositorio
 
 ```text
 DAZNer/
 ├── macos/     código de la versión de macOS y su paquete DAZNer.app
+├── windows/   código de la versión de Windows (C#/WPF con WebView2), ícono y build.ps1
 ├── shared/    ícono, imágenes y scripts comunes, entre ellos el de pantalla completa
 ├── openspec/  especificaciones del comportamiento y cambios en curso
 ├── ROADMAP.md orden de ejecución y plan para Windows y Linux
@@ -58,7 +104,7 @@ DAZNer/
 └── ...        README, CHANGELOG, NOTICE y LICENSE
 ```
 
-Las versiones para Windows y Linux todavía no existen: su plan está en [ROADMAP.md](ROADMAP.md) y sus pendientes en [TODO.md](TODO.md).
+Las versiones para Linux todavía no existen: su plan está en [ROADMAP.md](ROADMAP.md) y sus pendientes en [TODO.md](TODO.md).
 
 ## Desarrollo con OpenSpec
 
@@ -70,26 +116,38 @@ Todo cambio entra por un *pull request* con la plantilla de [.github/PULL_REQUES
 
 ## Uso
 
-- **Mover la ventana:** arrastra desde la franja invisible del borde superior (14 px) o mantén ⌥ Option y arrastra desde cualquier punto. El doble clic en la franja maximiza o restaura.
+En Windows se usa `Ctrl` en lugar de ⌘ y `Alt` + arrastrar en lugar de ⌥ Option.
+
+- **Mover la ventana:** arrastra desde la franja invisible del borde superior (14 px) o mantén ⌥ Option (`Alt` en Windows) y arrastra desde cualquier punto. El doble clic en la franja maximiza o restaura.
 - **Redimensionar:** desde los bordes, con proporción fija (16:9 con un panel, 32:9 con dos).
-- **Rellenar y centrar:** ⌘F agranda la ventana al máximo que cabe en la pantalla sin perder la proporción y la centra.
-- **Paneles:** ⌘1 un panel, ⌘2 dos paneles, con un hueco de 8 px entre ellos como en el *multiview* de DAZN. El segundo se crea al elegirlo y se cierra al volver a un panel, para liberar memoria.
-- **Pantalla completa:** el botón de pantalla completa de DAZN llena la ventana o el panel en lugar de pasar a la pantalla completa de macOS. Esc regresa al modo normal.
-- **Atajos:** ⌘L abre una URL en el panel con foco, ⌘R recarga, ⌘H vuelve al inicio de DAZN, ⌘` cambia el panel con audio, ⌘T deja la ventana siempre encima, ⌘W cierra y ⌘Q sale.
-- **Varias instancias:** `open -n macos/DAZNer.app` abre otra ventana independiente. Comparten la misma sesión.
+- **Rellenar y centrar:** ⌘F (`Ctrl+F`) agranda la ventana al máximo que cabe en la pantalla sin perder la proporción y la centra.
+- **Paneles:** ⌘1 (`Ctrl+1`) un panel, ⌘2 (`Ctrl+2`) dos paneles, con un hueco de 8 px entre ellos como en el *multiview* de DAZN. El segundo se crea al elegirlo y se cierra al volver a un panel, para liberar memoria.
+- **Pantalla completa:** el botón de pantalla completa de DAZN llena la ventana o el panel en lugar de pasar a la pantalla completa del sistema. Esc regresa al modo normal.
+- **Atajos:** ⌘L (`Ctrl+L`) abre una URL en el panel con foco, ⌘R (`Ctrl+R`) recarga, ⌘H (`Ctrl+H`) vuelve al inicio de DAZN, ⌘` (`Ctrl+\`` / `Ctrl+Tab`) cambia el panel con audio, ⌘T (`Ctrl+T`) deja la ventana siempre encima, ⌘W (`Ctrl+W`) cierra y ⌘Q (`Ctrl+Q`) sale. En Windows, `F11` alterna pantalla completa real sobre todo el monitor actual (cubriendo la barra de tareas), sin modificar `Ctrl+F`.
+- **Varias instancias:** `open -n macos/DAZNer.app` en macOS, o ejecutar `windows\bin\Release\net10.0-windows\DAZNer.exe` en Windows, abre otra ventana independiente. Comparten la misma sesión.
 
 ## Modo de diagnóstico
+
+En macOS:
 
 ```bash
 open -n macos/DAZNer.app --args --debug
 ```
 
-Escribe `debug.log` junto a la aplicación (en `macos/`) con los eventos de pantalla completa y de cada panel, y habilita el inspector web de Safari. Está desactivado de forma predeterminada.
+Escribe `debug.log` junto a la aplicación (en `macos/`) con los eventos de pantalla completa y de cada panel, y habilita el inspector web de Safari.
+
+En Windows:
+
+```powershell
+.\windows\bin\Release\net10.0-windows\DAZNer.exe --debug
+```
+
+Escribe `debug.log` junto al ejecutable y habilita las herramientas de desarrollo con `Ctrl+Shift+I`. En ambas plataformas está desactivado de forma predeterminada.
 
 ## Notas
 
 - DAZNer es un proyecto no oficial y no está afiliado a DAZN ni a la NFL. Consulta `NOTICE.md`.
-- La contraseña no se guarda. Solo se conserva la sesión de DAZN, en `~/Library/WebKit/mx.org.faraday.dazner`. El identificador de la aplicación es `mx.org.faraday.dazner` (el dominio faraday.org.mx al revés).
+- La contraseña no se guarda. Solo se conserva la sesión de DAZN, en `~/Library/WebKit/mx.org.faraday.dazner` en macOS y en `%LOCALAPPDATA%\DAZNer` en Windows. En macOS, el identificador de la aplicación es `mx.org.faraday.dazner` (el dominio faraday.org.mx al revés).
 - Cambiar el tamaño de la ventana hace que DAZN rehaga el reproductor y refresque el panel. Conviene dejar la ventana en el tamaño deseado antes de abrir el segundo panel.
 - El límite de reproducción de DAZN depende de la ubicación (red) y no del número de ventanas.
 - La aplicación está firmada solo de forma local. Si macOS la bloquea, ábrela con clic derecho → Abrir.
